@@ -23,6 +23,11 @@ Thumbs.db
 *.log
 *.tmp
 icon.png
+nul
+
+# NSIS build tools
+nsis-*.zip
+src-tauri/nsis/
 
 # Claude
 .claude/settings.local.json

@@ -181,6 +181,11 @@ class MarkdownRenderer {
 
                     // Update active TOC item
                     this.updateActiveTOC(target);
+
+                    // Close sidebar on TOC link click (for mobile experience)
+                    if (window.tocManager) {
+                        window.tocManager.close();
+                    }
                 }
             });
         });

@@ -21,6 +21,9 @@ class MarkdownReader {
         this.renderer = new MarkdownRenderer();
         this.tocManager = new TOCManager();
 
+        // Make tocManager globally accessible for renderer.js
+        window.tocManager = this.tocManager;
+
         // Setup theme toggle
         this.setupThemeToggle();
 
