@@ -14,6 +14,9 @@ class MarkdownReader {
     }
 
     async init() {
+        console.log('[DEBUG] App init starting');
+        console.log('[DEBUG] window.__TAURI__ =', window.__TAURI__);
+
         // Apply saved theme
         this.applyTheme(this.currentTheme);
 
@@ -40,14 +43,44 @@ class MarkdownReader {
 
         // Listen for file open events (from Tauri)
         if (window.__TAURI__) {
+            console.log('[DEBUG] Tauri detected, setting up file drop listeners...');
+            console.log('[DEBUG] __TAURI__.event =', window.__TAURI__.event);
+
+            // Check if event module exists
+            if (!window.__TAURI__.event) {
+                console.error('[DEBUG] __TAURI__.event is undefined!');
+                return;
+            }
+
             const { listen } = window.__TAURI__.event;
-            listen('tauri://file-drop', (event) => {
-                if (event.payload && event.payload.length > 0) {
-                    const filePath = event.payload[0];
-                    this.loadFile(filePath);
+            console.log('[DEBUG] listen function:', typeof listen);
+
+            // Tauri v2 uses 'tauri://drag-drop' event (not 'tauri://file-drop')
+            const eventNames = ['tauri://drag-drop', 'tauri://file-drop'];
+            for (const eventName of eventNames) {
+                console.log('[DEBUG] Registering listener for:', eventName);
+                try {
+                    const unlisten = await listen(eventName, (event) => {
+                        console.log('[DEBUG] Event', eventName, 'received:', event);
+                        console.log('[DEBUG] Event payload:', event.payload);
+                        const paths = event.payload.paths;
+                        if (paths && paths.length > 0) {
+                            const filePath = paths[0];
+                            console.log('[DEBUG] Loading file:', filePath);
+                            this.loadFile(filePath);
+                        }
+                    });
+                    console.log('[DEBUG] Listener registered for:', eventName, '- unlisten:', typeof unlisten);
+                } catch (error) {
+                    console.error('[DEBUG] Failed to register', eventName, ':', error);
                 }
-            });
+            }
+            console.log('[DEBUG] All listener registration attempts complete');
+        } else {
+            console.log('[DEBUG] Tauri not detected, __TAURI__ is undefined');
         }
+
+        console.log('[DEBUG] App init complete');
     }
 
     /**
@@ -95,6 +128,24 @@ class MarkdownReader {
      * Setup file drop handling
      */
     setupFileDrop() {
+        console.log('[DEBUG] setupFileDrop called');
+
+        // Add drag event listeners for debugging
+        document.addEventListener('dragenter', (e) => {
+            console.log('[DEBUG] dragenter event:', e);
+        });
+
+        document.addEventListener('dragover', (e) => {
+            console.log('[DEBUG] dragover event:', e);
+        });
+
+        document.addEventListener('drop', (e) => {
+            console.log('[DEBUG] drop event:', e);
+            console.log('[DEBUG] dataTransfer:', e.dataTransfer);
+            console.log('[DEBUG] files:', e.dataTransfer?.files);
+            console.log('[DEBUG] items:', e.dataTransfer?.items);
+        });
+
         const contentWrapper = document.querySelector('.content-wrapper');
 
         // Drag enter
@@ -123,6 +174,7 @@ class MarkdownReader {
             const files = e.dataTransfer?.files;
             if (files && files.length > 0) {
                 const file = files[0];
+                console.log('[DEBUG] Dropped file:', file.name, file.path);
                 if (this.isMarkdownFile(file.name)) {
                     await this.loadFileFromBrowser(file);
                 }
