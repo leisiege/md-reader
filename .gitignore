@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Rust
+src-tauri/target/
+*.pdb
+Cargo.lock
+
+# Build output
+src-tauri/target/release/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.log
+*.tmp
+icon.png
+
+# Claude
+.claude/settings.local.json

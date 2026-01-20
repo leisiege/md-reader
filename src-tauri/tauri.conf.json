@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.tauri.app/config/2.0.0",
+  "productName": "Markdown Reader",
+  "version": "0.1.0",
+  "identifier": "com.mdreader.app",
+  "build": {
+    "beforeDevCommand": "",
+    "beforeBuildCommand": "",
+    "frontendDist": "../src"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Markdown Reader",
+        "width": 1000,
+        "height": 700,
+        "minWidth": 600,
+        "minHeight": 400,
+        "resizable": true,
+        "center": true,
+        "decorations": true,
+        "transparent": false
+      }
+    ],
+    "security": {
+      "csp": null
+    },
+    "withGlobalTauri": true
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [],
+    "publisher": "mdreader",
+    "category": "Productivity",
+    "shortDescription": "A lightweight Markdown reader",
+    "longDescription": "A fast and lightweight Markdown document reader with syntax highlighting and math formula support."
+  }
+}

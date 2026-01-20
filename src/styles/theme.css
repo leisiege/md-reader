@@ -1,0 +1,80 @@
+/* Theme CSS Variables - Light and Dark Themes */
+
+/* Light Theme (Default) */
+:root {
+    --theme-bg: #ffffff;
+    --theme-sidebar: #f6f8fa;
+    --theme-toolbar: #ffffff;
+    --theme-text: #24292f;
+    --theme-text-muted: #57606a;
+    --theme-heading: #24292f;
+    --theme-link: #0969da;
+    --theme-border: #d0d7de;
+    --theme-hover: #f3f4f6;
+    --theme-active: #ebf0f4;
+    --theme-accent: #0969da;
+    --theme-scrollbar: #c5c9cd;
+    --theme-scrollbar-hover: #a0a6ac;
+    --theme-code-bg: rgba(175, 184, 193, 0.2);
+    --theme-code-text: #24292f;
+    --theme-pre-bg: #f6f8fa;
+    --theme-table-header: #ffffff;
+    --theme-table-row-alt: #f6f8fa;
+    --theme-mark: #fff8c5;
+}
+
+/* Dark Theme */
+body[data-theme="dark"] {
+    --theme-bg: #0d1117;
+    --theme-sidebar: #161b22;
+    --theme-toolbar: #161b22;
+    --theme-text: #c9d1d9;
+    --theme-text-muted: #8b949e;
+    --theme-heading: #c9d1d9;
+    --theme-link: #58a6ff;
+    --theme-border: #30363d;
+    --theme-hover: #21262d;
+    --theme-active: #1f2428;
+    --theme-accent: #58a6ff;
+    --theme-scrollbar: #30363d;
+    --theme-scrollbar-hover: #484f58;
+    --theme-code-bg: rgba(110, 118, 129, 0.4);
+    --theme-code-text: #c9d1d9;
+    --theme-pre-bg: #161b22;
+    --theme-table-header: #161b22;
+    --theme-table-row-alt: #161b22;
+    --theme-mark: #413d2f;
+}
+
+/* Auto-detect system preference */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --theme-bg: #0d1117;
+        --theme-sidebar: #161b22;
+        --theme-toolbar: #161b22;
+        --theme-text: #c9d1d9;
+        --theme-text-muted: #8b949e;
+        --theme-heading: #c9d1d9;
+        --theme-link: #58a6ff;
+        --theme-border: #30363d;
+        --theme-hover: #21262d;
+        --theme-active: #1f2428;
+        --theme-accent: #58a6ff;
+        --theme-scrollbar: #30363d;
+        --theme-scrollbar-hover: #484f58;
+        --theme-code-bg: rgba(110, 118, 129, 0.4);
+        --theme-code-text: #c9d1d9;
+        --theme-pre-bg: #161b22;
+        --theme-table-header: #161b22;
+        --theme-table-row-alt: #161b22;
+        --theme-mark: #413d2f;
+    }
+}
+
+/* Highlight.js Theme Switching */
+body[data-theme="dark"] #hljs-theme {
+    display: none;
+}
+
+/* For dark theme, we need to inject GitHub theme for highlight.js */
+/* This is handled in renderer.js */

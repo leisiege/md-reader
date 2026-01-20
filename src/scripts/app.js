@@ -1,0 +1,276 @@
+/**
+ * Markdown Reader - Main Application
+ * Entry point and main application logic
+ */
+
+class MarkdownReader {
+    constructor() {
+        this.renderer = null;
+        this.tocManager = null;
+        this.currentTheme = this.getSavedTheme();
+        this.currentFilePath = null;
+
+        this.init();
+    }
+
+    async init() {
+        // Apply saved theme
+        this.applyTheme(this.currentTheme);
+
+        // Initialize renderer
+        this.renderer = new MarkdownRenderer();
+        this.tocManager = new TOCManager();
+
+        // Setup theme toggle
+        this.setupThemeToggle();
+
+        // Setup file drop handling
+        this.setupFileDrop();
+
+        // Load initial file (from command line args or default)
+        await this.loadInitialFile();
+
+        // Listen for markdown rendered events
+        window.addEventListener('markdown-rendered', () => {
+            this.renderer.setupScrollSpy();
+        });
+
+        // Listen for file open events (from Tauri)
+        if (window.__TAURI__) {
+            const { listen } = window.__TAURI__.event;
+            listen('tauri://file-drop', (event) => {
+                if (event.payload && event.payload.length > 0) {
+                    const filePath = event.payload[0];
+                    this.loadFile(filePath);
+                }
+            });
+        }
+    }
+
+    /**
+     * Get saved theme from localStorage
+     */
+    getSavedTheme() {
+        const saved = localStorage.getItem('md-reader-theme');
+        if (saved) return saved;
+
+        // Check system preference
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            return 'dark';
+        }
+        return 'light';
+    }
+
+    /**
+     * Apply theme to document
+     */
+    applyTheme(theme) {
+        document.body.setAttribute('data-theme', theme);
+        localStorage.setItem('md-reader-theme', theme);
+        this.currentTheme = theme;
+
+        // Update code highlighting theme
+        if (this.renderer) {
+            this.renderer.updateCodeTheme(theme);
+        }
+    }
+
+    /**
+     * Setup theme toggle button
+     */
+    setupThemeToggle() {
+        const themeToggle = document.getElementById('themeToggle');
+        if (themeToggle) {
+            themeToggle.addEventListener('click', () => {
+                const newTheme = this.currentTheme === 'light' ? 'dark' : 'light';
+                this.applyTheme(newTheme);
+            });
+        }
+    }
+
+    /**
+     * Setup file drop handling
+     */
+    setupFileDrop() {
+        const contentWrapper = document.querySelector('.content-wrapper');
+
+        // Drag enter
+        document.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            contentWrapper?.classList.add('drag-over');
+        });
+
+        // Drag over
+        document.addEventListener('dragover', (e) => {
+            e.preventDefault();
+        });
+
+        // Drag leave
+        document.addEventListener('dragleave', (e) => {
+            if (e.clientX === 0 && e.clientY === 0) {
+                contentWrapper?.classList.remove('drag-over');
+            }
+        });
+
+        // Drop
+        document.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            contentWrapper?.classList.remove('drag-over');
+
+            const files = e.dataTransfer?.files;
+            if (files && files.length > 0) {
+                const file = files[0];
+                if (this.isMarkdownFile(file.name)) {
+                    await this.loadFileFromBrowser(file);
+                }
+            }
+        });
+    }
+
+    /**
+     * Check if file is a markdown file
+     */
+    isMarkdownFile(filename) {
+        const ext = filename.split('.').pop()?.toLowerCase();
+        return ['md', 'markdown', 'mdown', 'mkd', 'mkdn', 'mdtxt'].includes(ext);
+    }
+
+    /**
+     * Load initial file (from command line args or default)
+     */
+    async loadInitialFile() {
+        if (window.__TAURI__) {
+            const { invoke } = window.__TAURI__.core;
+            try {
+                // Check if app was opened with a file argument
+                const initialFile = await invoke('get_initial_file');
+                if (initialFile) {
+                    await this.loadFile(initialFile);
+                    return;
+                }
+
+                // Otherwise load default content
+                const defaultContent = await invoke('read_markdown_file', { path: null });
+                this.renderer.render(defaultContent);
+            } catch (error) {
+                console.error('Failed to load initial file:', error);
+                this.showError('Failed to load content: ' + error);
+            }
+        } else {
+            // Development mode - load default content
+            const defaultContent = `# Welcome to Markdown Reader
+
+A lightweight, fast Markdown document reader.
+
+## Features
+
+- **Fast rendering** with marked.js
+- **Syntax highlighting** with highlight.js
+- **Math formulas** with KaTeX
+- **Table of contents** with scroll spy
+- **Dark/Light themes**
+
+## Code Example
+
+\`\`\`rust
+fn main() {
+    println!("Hello, Markdown!");
+}
+\`\`\`
+
+## Math Formulas
+
+Inline math: $E = mc^2$
+
+Block math:
+
+\\[ \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a} \\]
+
+## Tables
+
+| Feature | Status |
+|---------|--------|
+| Markdown rendering | ✅ |
+| Code highlighting | ✅ |
+| Math formulas | ✅ |
+| TOC navigation | ✅ |
+
+> Open a Markdown file to get started!
+`;
+            this.renderer.render(defaultContent);
+        }
+    }
+
+    /**
+     * Load file from path (Tauri)
+     */
+    async loadFile(filePath) {
+        if (!window.__TAURI__) {
+            console.warn('File loading requires Tauri runtime');
+            return;
+        }
+
+        try {
+            const { invoke } = window.__TAURI__.core;
+            const content = await invoke('read_markdown_file', { path: filePath });
+            const fileName = await invoke('get_file_name', { path: filePath });
+
+            this.currentFilePath = filePath;
+            this.updateFileName(fileName);
+            this.renderer.render(content);
+        } catch (error) {
+            console.error('Failed to load file:', error);
+            this.showError('Failed to load file: ' + error);
+        }
+    }
+
+    /**
+     * Load file from browser (drag & drop in dev mode)
+     */
+    async loadFileFromBrowser(file) {
+        try {
+            const content = await file.text();
+            this.currentFilePath = file.name;
+            this.updateFileName(file.name);
+            this.renderer.render(content);
+        } catch (error) {
+            console.error('Failed to load file:', error);
+            this.showError('Failed to load file: ' + error);
+        }
+    }
+
+    /**
+     * Update file name display
+     */
+    updateFileName(name) {
+        const fileNameEl = document.getElementById('fileName');
+        if (fileNameEl) {
+            fileNameEl.textContent = name;
+            document.title = `${name} - Markdown Reader`;
+        }
+    }
+
+    /**
+     * Show error message
+     */
+    showError(message) {
+        const contentEl = document.getElementById('content');
+        if (contentEl) {
+            contentEl.innerHTML = `
+                <div class="error-message">
+                    <h2>Error</h2>
+                    <p>${message}</p>
+                </div>
+            `;
+        }
+    }
+}
+
+// Initialize app when DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        new MarkdownReader();
+    });
+} else {
+    new MarkdownReader();
+}
