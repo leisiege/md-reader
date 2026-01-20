@@ -16,9 +16,27 @@ class MarkdownRenderer {
     }
 
     /**
+     * Generate URL-safe slug from text
+     */
+    slugify(text) {
+        return text
+            .toString()
+            .toLowerCase()
+            .trim()
+            .replace(/\s+/g, '-')       // Replace spaces with -
+            .replace(/[^\w\-]+/g, '')   // Remove all non-word chars
+            .replace(/\-\-+/g, '-')     // Replace multiple - with single -
+            .replace(/^-+/, '')         // Trim - from start
+            .replace(/-+$/, '');        // Trim - from end
+    }
+
+    /**
      * Configure marked.js options
      */
     initMarked() {
+        // Store reference to slugify method for use in renderer
+        const slugify = this.slugify.bind(this);
+
         marked.use({
             gfm: true,
             breaks: false,
@@ -28,8 +46,8 @@ class MarkdownRenderer {
             smartypants: false,
             renderer: {
                 // Custom heading renderer to add IDs for TOC linking
-                heading(text, level, raw, slugger) {
-                    const slug = slugger.slug(raw);
+                heading(text, level, raw) {
+                    const slug = slugify(raw);
                     return `<h${level} id="${slug}" class="heading-anchor">${text}</h${level}>`;
                 }
             }
@@ -101,6 +119,7 @@ class MarkdownRenderer {
                 <div class="error">
                     <h3>Rendering Error</h3>
                     <p>${error.message}</p>
+                    <p>${error.stack}</p>
                 </div>
             `;
         }
@@ -124,9 +143,8 @@ class MarkdownRenderer {
             return;
         }
 
-        let tocHtml = '<ul class="toc-root">';
+        let html = '<ul class="toc-root">';
         let lastLevel = 1;
-        const stack = [tocHtml];
 
         headings.forEach((heading, index) => {
             const level = parseInt(heading.tagName.charAt(1));
@@ -135,31 +153,31 @@ class MarkdownRenderer {
             const indentClass = `toc-level-${level}`;
 
             if (level > lastLevel) {
-                stack.push('<ul class="' + indentClass + '">');
+                // Open nested ul for deeper level
+                html += `<ul class="${indentClass}">`;
             } else if (level < lastLevel) {
-                stack.push('</li>');
-                while (level < lastLevel) {
-                    stack.push('</ul></li>');
-                    lastLevel--;
+                // Close nested uls for higher level
+                html += '</li>';
+                for (let i = level; i < lastLevel; i++) {
+                    html += '</ul></li>';
                 }
             } else if (index > 0) {
-                stack.push('</li>');
+                // Close previous li at same level
+                html += '</li>';
             }
 
-            stack.push(`<li><a href="#${slug}" class="toc-link ${indentClass}" data-level="${level}">${text}</a>`);
+            html += `<li><a href="#${slug}" class="toc-link ${indentClass}" data-level="${level}">${text}</a>`;
             lastLevel = level;
         });
 
-        // Close remaining tags
-        while (stack.length > 1) {
-            stack.push('</li>');
-            if (stack.length > 1) {
-                stack.push('</ul>');
-            }
+        // Close all remaining tags
+        html += '</li>';
+        for (let i = 1; i < lastLevel; i++) {
+            html += '</ul></li>';
         }
+        html += '</ul>';
 
-        tocHtml = stack.join('');
-        this.tocElement.innerHTML = tocHtml;
+        this.tocElement.innerHTML = html;
     }
 
     /**
