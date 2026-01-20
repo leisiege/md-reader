@@ -22,8 +22,12 @@ fn read_markdown_file(path: Option<String>) -> Result<String, String> {
 #[tauri::command]
 fn get_initial_file() -> Option<String> {
     // Check if app was started with a file argument (for file associations)
+    let args: Vec<String> = env::args().collect();
+    println!("[DEBUG] Command line args: {:?}", args);
+
     env::args().nth(1).filter(|arg| {
         let path = PathBuf::from(arg);
+        println!("[DEBUG] Checking file: {:?}, exists: {}", path, path.exists());
         path.exists() && (path.extension().map_or(false, |ext| {
             ext == "md" || ext == "markdown" || ext == "mdown" || ext == "mkd" || ext == "mkdn"
         }))

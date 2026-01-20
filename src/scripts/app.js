@@ -144,9 +144,11 @@ class MarkdownReader {
     async loadInitialFile() {
         if (window.__TAURI__) {
             const { invoke } = window.__TAURI__.core;
+            console.log('Running in Tauri environment');
             try {
                 // Check if app was opened with a file argument
                 const initialFile = await invoke('get_initial_file');
+                console.log(initialFile)
                 if (initialFile) {
                     await this.loadFile(initialFile);
                     return;
