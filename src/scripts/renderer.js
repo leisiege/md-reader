@@ -9,6 +9,7 @@ class MarkdownRenderer {
         this.contentElement = document.getElementById('content');
         this.tocElement = document.getElementById('toc');
         this.currentTheme = 'light';
+        this.isScrollingProgrammatically = false; // Flag to track programmatic scrolling
 
         this.initMarked();
         this.initHighlight();
@@ -192,13 +193,22 @@ class MarkdownRenderer {
                 const target = document.querySelector(href);
                 if (target) {
                     e.preventDefault();
+
+                    // Set flag to ignore IntersectionObserver during programmatic scroll
+                    this.isScrollingProgrammatically = true;
+
                     target.scrollIntoView({
                         behavior: 'smooth',
                         block: 'start'
                     });
 
-                    // Update active TOC item
+                    // Update active TOC item immediately
                     this.updateActiveTOC(target);
+
+                    // Clear flag after smooth scroll completes (500ms should be enough)
+                    setTimeout(() => {
+                        this.isScrollingProgrammatically = false;
+                    }, 500);
                 }
             });
         });
@@ -232,6 +242,11 @@ class MarkdownRenderer {
         };
 
         const observer = new IntersectionObserver((entries) => {
+            // Ignore updates during programmatic scrolling (e.g., clicking TOC links)
+            if (this.isScrollingProgrammatically) {
+                return;
+            }
+
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
                     this.updateActiveTOC(entry.target);
