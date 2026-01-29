@@ -31,3 +31,8 @@ src-tauri/nsis/
 
 # Claude
 .claude/settings.local.json
+
+# SSH keys
+*.key
+*.pub
+.github_key*
